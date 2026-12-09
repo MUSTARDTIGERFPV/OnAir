@@ -2311,6 +2311,14 @@ if(DECT2_BUILD_TESTS)
   add_dependencies(test_pluto_duplex native_fakes)
   add_test(NAME pluto_duplex COMMAND test_pluto_duplex $<TARGET_FILE:native_fakes>)
 
+  add_executable(test_pluto_piiod_fast tests/source/test_pluto_piiod_fast.cpp)
+  target_link_libraries(test_pluto_piiod_fast PRIVATE dect2core ${CMAKE_DL_LIBS})
+  if(WIN32)
+    target_link_libraries(test_pluto_piiod_fast PRIVATE ws2_32)
+  endif()
+  add_dependencies(test_pluto_piiod_fast native_fakes)
+  add_test(NAME pluto_piiod_fast COMMAND test_pluto_piiod_fast $<TARGET_FILE:native_fakes>)
+
   if(UNIX)
     # the native radio drivers against fake vendor libraries
     add_executable(test_native tests/source/test_native.cpp)

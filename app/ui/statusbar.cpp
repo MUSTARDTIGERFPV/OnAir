@@ -232,6 +232,33 @@ void statusBar(App& a) {
             ImGui::SetTooltip("%s", tip.c_str());
         }
     }
+    if (a.engine.running() && a.devIdx >= 0 && a.devIdx < (int)a.devices.size() &&
+        a.devices[a.devIdx].kind == DeviceInfo::Native && a.devices[a.devIdx].board == "pluto") {
+        PlutoFastState pf;
+        if (plutoFastState(a.devices[a.devIdx].nativeArgs, pf)) {
+            const ImVec2 p0 = ImGui::GetCursorScreenPos();
+            const float fs = ImGui::GetFontSize();
+            const float padX = 6.f * gUi, padY = 2.f * gUi, dotR = 2.5f * gUi;
+            const char* lbl = "piiod-fast";
+            const ImVec2 tsz = ImGui::CalcTextSize(lbl);
+            const float w = padX * 2.f + dotR * 2.f + 5.f * gUi + tsz.x;
+            const float h = fs + padY * 2.f;
+            ImGui::InvisibleButton("##piiod_fast_flag", ImVec2(w, h));
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            dl->AddRectFilled(p0, ImVec2(p0.x + w, p0.y + h), IM_COL32(36, 130, 68, 64), 3.f * gUi);
+            dl->AddRect(p0, ImVec2(p0.x + w, p0.y + h), IM_COL32(68, 200, 108, 190), 3.f * gUi);
+            dl->AddCircleFilled(ImVec2(p0.x + padX + dotR, p0.y + h * 0.5f), dotR, ImGui::ColorConvertFloat4ToU32(pal::okGreen()));
+            dl->AddText(ImVec2(p0.x + padX + dotR * 2.f + 5.f * gUi, p0.y + padY), ImGui::ColorConvertFloat4ToU32(pal::okGreen()), lbl);
+            if (ImGui::IsItemHovered()) {
+                ImGui::BeginTooltip();
+                ImGui::Text("piiod-fast (%s)  %s:%d", pf.udp ? "UDP" : "TCP", pf.host.c_str(), pf.port);
+                ImGui::Text("%.1f Mbit/s   lost: %llu B   xruns: %llu", pf.mbitPerSec, (unsigned long long)pf.lostBytes, (unsigned long long)pf.xruns);
+                if (pf.lateDatagrams || pf.dmaTimeouts)
+                    ImGui::Text("late datagrams: %llu   DMA timeouts: %llu", (unsigned long long)pf.lateDatagrams, (unsigned long long)pf.dmaTimeouts);
+                ImGui::EndTooltip();
+            }
+        }
+    }
     // flowEnd(): the last group of the status line wraps too
     if (const ModeUi* mu = modeUi(a.family)) {
         if (mu->status) { mu->status(a); flowEnd(); return; }

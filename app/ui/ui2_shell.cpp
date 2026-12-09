@@ -23,6 +23,7 @@
 #include "row_tint.h"
 #include "title_text_logic.h"
 #include "dect2/common/time_fmt.h"
+#include "dect2/net/netradio.h"
 #include "../platform/proc_cpu.h"
 #include <thread>
 #include "../state/workspace.h"
@@ -477,13 +478,18 @@ void statusLine(App& a) {
         else if (l2.find(tr("searching")) != std::string::npos || l2.find(tr("weak")) != std::string::npos) { stateTxt = tr("Searching"); stateCol = pal::warnAmber(); }
         else { stateTxt = tr("Running"); stateCol = pal::okGreen(); }
     }
-    enum Kind { KState, KFreq, KMode, KRx, KSignal, KRate, KLevel, KLoad, KDrop, KCpu };
+    dect2::PlutoFastState piiodFast;
+    const bool showPiiodFast = run && a.devIdx >= 0 && a.devIdx < (int)a.devices.size() &&
+                               a.devices[a.devIdx].kind == DeviceInfo::Native && a.devices[a.devIdx].board == "pluto" &&
+                               dect2::plutoFastState(a.devices[a.devIdx].nativeArgs, piiodFast);
+    enum Kind { KState, KPiiodFast, KFreq, KMode, KRx, KSignal, KRate, KLevel, KLoad, KDrop, KCpu };
     struct Item { Kind k; std::string label, value; ImU32 col; };
     std::vector<Item> items;
     char b[96];
     const int cpuLv = statusstrip::cpuLevel((float)cpuPct);
     const ImVec4 cpuCol = cpuLv == 2 ? pal::badRed() : cpuLv == 1 ? pal::warnAmber() : T.text;
     items.push_back({KState, "", stateTxt, u32(run || scanning ? T.bright : T.dim)});
+    if (showPiiodFast) items.push_back({KPiiodFast, "", "piiod-fast", u32(pal::okGreen())});
     items.push_back({KFreq, "", statusstrip::groupedMhz(listenMhz(a)) + " MHz", u32(T.bright)});
     items.push_back({KMode, tr("mode"), cur->name, u32(T.text)});
     items.push_back({KRx, "RX", std::to_string(a.rxId), u32(T.text)});
@@ -505,6 +511,7 @@ void statusLine(App& a) {
         int prio = 0;
         switch (it.k) {
             case KState: w += lamp; prio = 0; break;
+            case KPiiodFast: w += 18 * gUi; prio = 0; break;
             case KFreq: prio = 0; break;
             case KMode: prio = 1; break;
             case KDrop: prio = 2; break;
@@ -540,6 +547,20 @@ void statusLine(App& a) {
             dl->AddCircleFilled(ImVec2(tx + 3.5f * gUi, o.y + rowH * 0.5f), 3.5f * gUi, u32(stateCol));
             put(tx + lamp, nullptr, it.col, it.value);
             if (hov) ImGui::SetTooltip("%s", run ? tr("The receiver is running; the word follows the mode's lock") : scanning ? tr("A channel scan has the radio") : tr("The receiver is stopped: press Start (Space)"));
+        } else if (it.k == KPiiodFast) {
+            const float py = o.y + 2.5f * gUi, ph = std::max(1.f, rowH - 5.f * gUi);
+            dl->AddRectFilled(ImVec2(tx, py), ImVec2(tx + w, py + ph), IM_COL32(36, 130, 68, 64), 3.f * gUi);
+            dl->AddRect(ImVec2(tx, py), ImVec2(tx + w, py + ph), IM_COL32(68, 200, 108, 190), 3.f * gUi);
+            dl->AddCircleFilled(ImVec2(tx + 7.f * gUi, o.y + rowH * 0.5f), 2.5f * gUi, u32(pal::okGreen()));
+            put(tx + 13.f * gUi, mono, u32(pal::okGreen()), it.value);
+            if (hov) {
+                ImGui::BeginTooltip();
+                ImGui::Text("piiod-fast (%s)  %s:%d", piiodFast.udp ? "UDP" : "TCP", piiodFast.host.c_str(), piiodFast.port);
+                ImGui::Text("%.1f Mbit/s   lost: %llu B   xruns: %llu", piiodFast.mbitPerSec, (unsigned long long)piiodFast.lostBytes, (unsigned long long)piiodFast.xruns);
+                if (piiodFast.lateDatagrams || piiodFast.dmaTimeouts)
+                    ImGui::Text("late datagrams: %llu   DMA timeouts: %llu", (unsigned long long)piiodFast.lateDatagrams, (unsigned long long)piiodFast.dmaTimeouts);
+                ImGui::EndTooltip();
+            }
         } else if (it.k == KSignal) {
             signalStripCell(a, tx, o.y, rowH);   // the same four steps in every mode, with its own tooltip
         } else {

@@ -24,6 +24,17 @@ struct NetRadio {
 struct RtlTcpThroughput { bool valid = false; double mbitPerSec = 0, achievedHz = 0, askedHz = 0; uint64_t bytes = 0, lostBytes = 0; };
 bool rtlTcpThroughput(const std::string& addr, RtlTcpThroughput& out);   // addr = DeviceInfo::nativeArgs of the rtl_tcp radio
 
+// Whether a running PlutoSDR source has silently upgraded to piiod's fast streaming mode (UDP/TCP on port 30433)
+struct PlutoFastState {
+    bool active = false;
+    bool udp = false;
+    std::string host;
+    int port = 30433;
+    double mbitPerSec = 0;
+    uint64_t bytes = 0, lostBytes = 0, lateDatagrams = 0, xruns = 0, dmaTimeouts = 0;
+};
+bool plutoFastState(const std::string& uri, PlutoFastState& out);   // uri = DeviceInfo::nativeArgs of the PlutoSDR; false when not in piiod-fast
+
 // What a running IQ stream (source_iqstream.cpp) says of itself: the sender has the receiver, so the frequency and the rate are the
 // stream's. change counts the changes of the frequency and the sample type (and the start): the app then puts its frequency box there.
 struct IqStreamState {

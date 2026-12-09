@@ -169,7 +169,7 @@ void rustDiagEmit(int32_t level, int32_t code, const uint8_t* text, size_t len) 
 int32_t rustDiagDebug() { return diag::debugEnabled() ? 1 : 0; }
 } // namespace
 
-Engine::Engine() : t0_(std::chrono::steady_clock::now()) {
+Engine::Engine() : t0_(std::chrono::steady_clock::now()), ring_(1u << 25) {
     static const bool rustDiag = (onair_diag_set_sink(&rustDiagEmit, &rustDiagDebug), true);   // once per process
     (void)rustDiag;
     wide_.setTuning(WideTuning());   // the whole-span banks get the CPU limit

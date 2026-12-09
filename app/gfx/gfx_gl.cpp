@@ -276,7 +276,7 @@ struct GlSurface : Surface {
         glfwMakeContextCurrent(prev);
     }
     void present(ImDrawData* dd, int fbW, int fbH) override {
-        if (fbW <= 0 || fbH <= 0 || power::sessionAway()) return;   // (a Remote Desktop disconnect mid-frame, #783)
+        if (fbW <= 0 || fbH <= 0 || ::power::sessionAway()) return;   // (a Remote Desktop disconnect mid-frame, #783)
         GLFWwindow* prev = glfwGetCurrentContext();
         if (prev) glFlush();   // the picture converted in the main context must reach the GPU before another context samples it
         glfwMakeContextCurrent(win);
@@ -300,7 +300,7 @@ struct GlBackend : Backend {
     float clear[4] = {0, 0, 0, 1};
     void newFrame(int w, int h, const float c[4]) override { fbW = w; fbH = h; std::memcpy(clear, c, sizeof clear); ImGui_ImplOpenGL3_NewFrame(); }
     void endFrame(ImDrawData* dd, const char* shotPath) override {
-        if (!shotPath && power::sessionAway()) return;   // the display went away while the frame was built: no GL call (#783)
+        if (!shotPath && ::power::sessionAway()) return;   // the display went away while the frame was built: no GL call (#783)
         glBindFramebuffer(FRAMEBUFFER, 0);
         glViewport(0, 0, fbW, fbH);
         glClearColor(clear[0], clear[1], clear[2], clear[3]);

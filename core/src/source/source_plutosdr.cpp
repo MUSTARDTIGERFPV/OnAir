@@ -863,7 +863,7 @@ DeviceInfo plutoEntry(const std::string& uri, const std::string& desc, bool prob
                                            "gadget network, which carries about 3 Msps without loss. Ethernet: a Pluto+ (or a Pluto on a USB Ethernet\n"
                                            "adapter) with a real network link: no limit but the converter's. USB cable: held to the USB rate.",
                                            {"auto", "usb", "ethernet"}, {"Auto", "USB cable", "Ethernet"}, "auto"));
-    if (tez)
+    if (!known || tez)
         d.settings.push_back(choiceSetting("iqformat", "IQ format",
                                            "Tezuka firmware only. CS16: 16-bit samples (the 12-bit converter, the default).\n"
                                            "CS8: 8-bit samples, half the data on the cable, so a higher sample rate over USB or a slow network; less dynamic range.",

@@ -293,7 +293,12 @@ void adapterCreate(GLFWwindow* w) {
     accesskit_macos_add_focus_forwarder_to_window_class("GLFWWindow");
     if (void* nsw = a11yCocoaWindow(w)) gAdapter = accesskit_macos_subclassing_adapter_for_window(nsw, onActivate, nullptr, onAction, nullptr);
 #elif defined(_WIN32)
-    if (HWND h = glfwGetWin32Window(w)) gAdapter = accesskit_windows_subclassing_adapter_new(h, onActivate, nullptr, onAction, nullptr);
+    if (HWND h = glfwGetWin32Window(w)) {
+        const bool wasVisible = IsWindowVisible(h) != 0;
+        if (wasVisible) ShowWindow(h, SW_HIDE);
+        gAdapter = accesskit_windows_subclassing_adapter_new(h, onActivate, nullptr, onAction, nullptr);
+        if (wasVisible) ShowWindow(h, SW_SHOW);
+    }
 #else
     gAdapter = accesskit_unix_adapter_new(onActivate, nullptr, onAction, nullptr, onDeactivate, nullptr);
 #endif
